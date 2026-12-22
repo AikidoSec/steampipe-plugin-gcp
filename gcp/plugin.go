@@ -29,21 +29,15 @@ func Plugin(ctx context.Context) *plugin.Plugin {
 			ShouldIgnoreErrorFunc: shouldIgnoreErrorPluginDefault(),
 		},
 		RateLimiters: []*rate_limiter.Definition{
-			// API Requests per 100 seconds: 5,000
-			// https://cloud.google.com/memorystore/docs/redis/quotas#per-second_api_requests_quota
+			// Memorystore for Redis API requests per project per minute: 3,000, shared by all methods.
+			// Limited to 2,000 per minute to leave headroom for other clients of the project.
+			// https://cloud.google.com/memorystore/docs/redis/quotas
 			{
-				Name:       "gcp_redis_list_instances",
-				FillRate:   50,
-				BucketSize: 5000,
-				Scope:      []string{"connection", "service", "action"},
-				Where:      "service = 'redis' and action = 'ListInstances'",
-			},
-			{
-				Name:       "gcp_redis_get_instance",
-				FillRate:   50,
-				BucketSize: 5000,
-				Scope:      []string{"connection", "service", "action"},
-				Where:      "service = 'redis' and action = 'GetInstance'",
+				Name:       "gcp_redis_instance",
+				FillRate:   2000.0 / 60,
+				BucketSize: 100,
+				Scope:      []string{"connection", "service"},
+				Where:      "service = 'redis'",
 			},
 			// Redis Cluster requests per project per minute: 60
 			// https://cloud.google.com/memorystore/docs/cluster/quotas#per-minute_api_requests_quota
